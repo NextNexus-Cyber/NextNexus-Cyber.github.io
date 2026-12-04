@@ -51,8 +51,8 @@ footer{margin-top:32px;color:var(--dim);font-size:.85rem}
 <header>
 <h1>DATABUS</h1>
 <p class="bus">multi-master, open-drain, straight to the metal.</p>
-<p>Four layers, one bus. From gates in silicon to nodes in a cluster. Every node talks, no central boss.</p>
-<nav><a href="#fpga">01 FPGA</a><a href="#can">02 CAN</a><a href="#ptp">03 PTP</a><a href="#edge">04 EDGE</a></nav>
+<p>Five layers, one bus. From gates in silicon to nodes in a cluster. Every node talks, no central boss.</p>
+<nav><a href="#fpga">01 FPGA</a><a href="#can">02 CAN</a><a href="#ptp">03 PTP</a><a href="#edge">04 EDGE</a><a href="#rf">05 RF</a></nav>
 </header>
 
 <div class="search" role="search">
@@ -128,6 +128,22 @@ subnet 10.0.0.0 netmask 255.255.255.0 {
   filename "pxelinux.0";
 }</pre>
 <a class="repo-link" href="https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/README.md" target="_blank" rel="noopener">[&#8594; FULL LIST // SYSADMIN &amp; EDGE]</a>
+</section>
+
+<section id="rf">
+<h2>05 // RF, SDR &amp; Telemetry</h2>
+<p class="layer">layer: air interface and space</p>
+<p>When the wire ends, the packet takes to the air. Spectrum, modulation and weak-signal links from the bench to low Earth orbit.</p>
+<ul>
+<li>Software-defined radio capture and DSP: RTL-SDR, HackRF, GNU Radio, inspectrum</li>
+<li>Long-range, low-power field telemetry and mesh: LoRaWAN, Meshtastic, AX.25 packet radio</li>
+<li>Weather satellite downlinks: Meteor-M LRPT on 137 MHz with SatDump, Doppler tracking in Gpredict</li>
+<li>Antenna tuning and noise-floor surveys with NanoVNA and rtl_power</li>
+</ul>
+<pre><span class="c"># sweep the 137 MHz weather-sat band to CSV, then decode 433 MHz field sensors as JSON</span>
+rtl_power -f 136M:138M:25k -g 40 -i 10 -e 5m scan.csv
+rtl_433 -f 433.92M -F json</pre>
+<a class="repo-link" href="https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/nasa-space.md" target="_blank" rel="noopener">[&#8594; FULL LIST // NASA &amp; SPACE]</a>
 </section>
 
 <p class="layer" style="margin-top:28px">more lists</p>
