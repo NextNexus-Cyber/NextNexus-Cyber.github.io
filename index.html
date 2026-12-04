@@ -1,7 +1,98 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="1bh2dsHUcDGL7m8DcGLzMkeIr3fTgeUYF3xNsBwmFqo" /><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Databus</title><meta name="description" content="Databus: multi-master, open-drain, straight to the metal. CAN bus, FPGA, edge and bare-metal computing.">
-<style>body{margin:0;background:#0b0f0c;color:#9dff9d;font-family:ui-monospace,Menlo,Consolas,monospace;display:flex;min-height:100vh;align-items:center;justify-content:center}main{max-width:640px;padding:24px}h1{font-size:3rem;margin:0 0 8px;letter-spacing:.08em}p{color:#c8e6c8;line-height:1.6}.bus{color:#4dd0e1}footer{margin-top:32px;color:#5a7a5a;font-size:.85rem}</style></head>
-<body><main><h1>DATABUS</h1><p class="bus">multi-master, open-drain, straight to the metal.</p>
-<p>CAN bus. FPGA and RTL. PTP timing. Edge and bare-metal compute. Every node talks, no central boss.</p>
-<footer>RoZel-RoSel // K2 King</footer></main></body></html>
+<title>Databus</title><meta name="description" content="Databus: multi-master, open-drain, straight to the metal. FPGA and RTL, CAN bus, PTP timing, edge and bare-metal computing.">
+<style>
+:root{--bg:#0b0f0c;--fg:#c8e6c8;--hi:#9dff9d;--bus:#4dd0e1;--dim:#5a7a5a;--line:#1c2a1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:48px 20px 32px}
+header{min-height:60vh;display:flex;flex-direction:column;justify-content:center;border-bottom:1px dashed var(--line);margin-bottom:24px}
+h1{font-size:clamp(2.2rem,9vw,3.4rem);margin:0 0 8px;letter-spacing:.08em;color:var(--hi)}
+.bus{color:var(--bus)}
+nav{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px}
+nav a{color:var(--hi);text-decoration:none;border:1px solid var(--line);padding:4px 10px;border-radius:4px}
+nav a:hover{border-color:var(--hi)}
+section{padding:28px 0;border-bottom:1px dashed var(--line)}
+h2{color:var(--hi);font-size:1.25rem;margin:0 0 4px}
+.layer{color:var(--dim);font-size:.85rem;margin:0 0 12px}
+ul{padding-left:18px;margin:10px 0}
+li{margin:4px 0}
+pre{background:#070a08;border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;color:var(--hi);font-size:.85rem;margin:12px 0 0}
+pre .c{color:var(--dim)}
+footer{margin-top:32px;color:var(--dim);font-size:.85rem}
+</style></head>
+<body><main>
+<header>
+<h1>DATABUS</h1>
+<p class="bus">multi-master, open-drain, straight to the metal.</p>
+<p>Four layers, one bus. From gates in silicon to nodes in a cluster. Every node talks, no central boss.</p>
+<nav><a href="#fpga">01 FPGA</a><a href="#can">02 CAN</a><a href="#ptp">03 PTP</a><a href="#edge">04 EDGE</a></nav>
+</header>
+
+<section id="fpga">
+<h2>01 // Silicon &amp; FPGA</h2>
+<p class="layer">layer: RTL and hardware</p>
+<p>Deterministic logic you can count in clock cycles. No scheduler, no jitter, just gates.</p>
+<ul>
+<li>Synthesizable Verilog and VHDL on Intel/Altera parts</li>
+<li>Clock domain crossing done right: two-flop synchronizers, async FIFOs</li>
+<li>JTAG programming and bitstream flows, on-chip debug taps</li>
+<li>Bus interfaces at the edge of the fabric: SPI, I2C, UART, Avalon, AXI</li>
+</ul>
+<pre><span class="c"># program a .sof over USB-Blaster</span>
+quartus_pgm -c USB-Blaster -m JTAG -o "p;output_files/top.sof"</pre>
+</section>
+
+<section id="can">
+<h2>02 // CAN &amp; Embedded Buses</h2>
+<p class="layer">layer: field and vehicle</p>
+<p>The original multi-master bus. Twisted pair, 120 &#937; at each end, lowest ID wins arbitration.</p>
+<ul>
+<li>SocketCAN on Linux: can-utils, candump, cansend, cangen</li>
+<li>DBC decoding to turn raw frames into signals</li>
+<li>UDS diagnostics over ISO-TP</li>
+<li>Bench and hardware-in-the-loop testing with virtual vcan buses</li>
+</ul>
+<pre><span class="c"># bring up a virtual bus and watch it</span>
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan &amp;&amp; sudo ip link set up vcan0
+candump vcan0 &amp;
+cansend vcan0 123#DEADBEEF</pre>
+</section>
+
+<section id="ptp">
+<h2>03 // PTP &amp; Deterministic Sync</h2>
+<p class="layer">layer: timing</p>
+<p>The bridge between hardware and network. IEEE 1588 gets clocks across a LAN to sub-microsecond agreement.</p>
+<ul>
+<li>linuxptp: ptp4l for the protocol, phc2sys to discipline the system clock</li>
+<li>Hardware timestamping at the NIC, not in software</li>
+<li>Grandmaster, boundary and transparent clocks</li>
+<li>Check your NIC first: ethtool -T</li>
+</ul>
+<pre><span class="c"># confirm hardware timestamping, then sync</span>
+ethtool -T eth0
+sudo ptp4l -i eth0 -m
+sudo phc2sys -s eth0 -w -m</pre>
+</section>
+
+<section id="edge">
+<h2>04 // Edge Compute &amp; Middleware</h2>
+<p class="layer">layer: distributed systems</p>
+<p>Where it all comes together. Bare metal up, data in motion, not data at rest.</p>
+<ul>
+<li>Bare-metal provisioning: DHCP, PXE, kickstart, LTSP thin clients</li>
+<li>Beowulf-style clusters and lightweight orchestration like k3s</li>
+<li>Pub/sub middleware: DDS for real-time, MQTT for constrained nodes</li>
+<li>Linux on anything, Android included via Andronix</li>
+</ul>
+<pre><span class="c"># dhcpd.conf: point PXE clients at the boot server</span>
+subnet 10.0.0.0 netmask 255.255.255.0 {
+  range 10.0.0.100 10.0.0.200;
+  next-server 10.0.0.1;
+  filename "pxelinux.0";
+}</pre>
+</section>
+
+<footer>RoZel-RoSel // K2 King · NextNexus-Cyber</footer>
+</main></body></html>
