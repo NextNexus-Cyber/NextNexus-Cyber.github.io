@@ -31,6 +31,8 @@ pre .c{color:var(--dim)}
 pre{position:relative;padding-top:34px}
 .copy-btn{position:absolute;top:6px;right:6px;background:transparent;color:var(--hi);border:1px solid var(--hi);font-family:inherit;font-size:.72rem;padding:2px 8px;border-radius:3px;cursor:pointer}
 .copy-btn:hover{background:rgba(157,255,157,.12)}
+.repo-link{display:inline-block;margin-top:12px;color:var(--bus);text-decoration:none;font-size:.85rem;border-bottom:1px dashed rgba(77,208,225,.5)}
+.repo-link:hover{color:var(--hi);border-bottom-color:var(--hi)}
 footer{margin-top:32px;color:var(--dim);font-size:.85rem}
 </style></head>
 <body><main>
@@ -53,6 +55,7 @@ footer{margin-top:32px;color:var(--dim);font-size:.85rem}
 </ul>
 <pre><span class="c"># program a .sof over USB-Blaster</span>
 quartus_pgm -c USB-Blaster -m JTAG -o "p;output_files/top.sof"</pre>
+<a class="repo-link" href="https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/embedded.md" target="_blank" rel="noopener">[&#8594; FULL LIST // EMBEDDED]</a>
 </section>
 
 <section id="can">
@@ -70,6 +73,7 @@ sudo modprobe vcan
 sudo ip link add dev vcan0 type vcan &amp;&amp; sudo ip link set up vcan0
 candump vcan0 &amp;
 cansend vcan0 123#DEADBEEF</pre>
+<a class="repo-link" href="https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/canbus.md" target="_blank" rel="noopener">[&#8594; FULL LIST // CAN BUS]</a>
 </section>
 
 <section id="ptp">
@@ -86,6 +90,7 @@ cansend vcan0 123#DEADBEEF</pre>
 ethtool -T eth0
 sudo ptp4l -i eth0 -m
 sudo phc2sys -s eth0 -w -m</pre>
+<a class="repo-link" href="https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/time-and-watchdog.md" target="_blank" rel="noopener">[&#8594; FULL LIST // TIME &amp; WATCHDOG]</a>
 </section>
 
 <section id="edge">
@@ -104,6 +109,7 @@ subnet 10.0.0.0 netmask 255.255.255.0 {
   next-server 10.0.0.1;
   filename "pxelinux.0";
 }</pre>
+<a class="repo-link" href="https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/README.md" target="_blank" rel="noopener">[&#8594; FULL LIST // SYSADMIN &amp; EDGE]</a>
 </section>
 
 <footer>RoZel-RoSel // K2 King · NextNexus-Cyber</footer>
