@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="google-site-verification" content="1bh2dsHUcDGL7m8DcGLzMkeIr3fTgeUYF3xNsBwmFqo" /><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Databus</title><meta name="description" content="Databus: multi-master, open-drain, straight to the metal. FPGA and RTL, CAN bus, PTP timing, edge and bare-metal computing.">
+<link rel="canonical" href="https://nextnexus-cyber.github.io/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Databus">
+<meta property="og:title" content="Databus: Silicon to Cluster">
+<meta property="og:description" content="FPGA, CAN bus, PTP timing and edge compute, with real copy-paste commands. Multi-master, open-drain, straight to the metal.">
+<meta property="og:url" content="https://nextnexus-cyber.github.io/">
+<meta property="og:image" content="https://nextnexus-cyber.github.io/og-card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Databus: Silicon to Cluster">
+<meta name="twitter:description" content="FPGA, CAN bus, PTP timing and edge compute, with real copy-paste commands.">
+<meta name="twitter:image" content="https://nextnexus-cyber.github.io/og-card.png">
 <style>
 :root{--bg:#0b0f0c;--fg:#c8e6c8;--hi:#9dff9d;--bus:#4dd0e1;--dim:#5a7a5a;--line:#1c2a1f}
 *{box-sizing:border-box}
@@ -19,6 +28,9 @@ ul{padding-left:18px;margin:10px 0}
 li{margin:4px 0}
 pre{background:#070a08;border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;color:var(--hi);font-size:.85rem;margin:12px 0 0}
 pre .c{color:var(--dim)}
+pre{position:relative;padding-top:34px}
+.copy-btn{position:absolute;top:6px;right:6px;background:transparent;color:var(--hi);border:1px solid var(--hi);font-family:inherit;font-size:.72rem;padding:2px 8px;border-radius:3px;cursor:pointer}
+.copy-btn:hover{background:rgba(157,255,157,.12)}
 footer{margin-top:32px;color:var(--dim);font-size:.85rem}
 </style></head>
 <body><main>
@@ -95,4 +107,16 @@ subnet 10.0.0.0 netmask 255.255.255.0 {
 </section>
 
 <footer>RoZel-RoSel // K2 King · NextNexus-Cyber</footer>
-</main></body></html>
+</main><script>
+document.querySelectorAll('pre').forEach(function(pre){
+  var b=document.createElement('button');b.className='copy-btn';b.type='button';b.textContent='[COPY]';
+  b.setAttribute('aria-label','Copy commands');
+  b.addEventListener('click',function(){
+    var t=Array.from(pre.childNodes).filter(function(n){return !(n.classList&&(n.classList.contains('c')||n.classList.contains('copy-btn')))}).map(function(n){return n.textContent}).join('').replace(/^\n+/,'').trim();
+    var done=function(){b.textContent='[COPIED]';setTimeout(function(){b.textContent='[COPY]'},1500)};
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(done)}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}
+  });
+  pre.appendChild(b);
+});
+</script>
+</body></html>
