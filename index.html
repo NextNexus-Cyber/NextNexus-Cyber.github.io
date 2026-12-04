@@ -33,6 +33,18 @@ pre{position:relative;padding-top:34px}
 .copy-btn:hover{background:rgba(157,255,157,.12)}
 .repo-link{display:inline-block;margin-top:12px;color:var(--bus);text-decoration:none;font-size:.85rem;border-bottom:1px dashed rgba(77,208,225,.5)}
 .repo-link:hover{color:var(--hi);border-bottom-color:var(--hi)}
+.search{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;border-bottom:1px dashed var(--line);margin-bottom:8px}
+.search input{width:100%;background:#070a08;color:var(--hi);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-family:inherit;font-size:.95rem;outline:none}
+.search input:focus{border-color:var(--hi)}
+.search .hint{color:var(--dim);font-size:.75rem;margin-top:6px}
+#results{list-style:none;padding:0;margin:8px 0 0;max-height:60vh;overflow-y:auto}
+#results li{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}
+#results .badge{color:var(--bus);font-size:.72rem;margin-right:6px}
+#results .badge a{color:var(--bus);text-decoration:none}
+#results .desc{color:var(--fg);font-size:.85rem}
+#results code{display:block;position:relative;color:var(--hi);font-size:.8rem;margin-top:4px;padding-right:64px;word-break:break-all;white-space:pre-wrap}
+#results .copy-btn{top:0;right:0}
+#results mark{background:rgba(157,255,157,.2);color:var(--hi)}
 footer{margin-top:32px;color:var(--dim);font-size:.85rem}
 </style></head>
 <body><main>
@@ -42,6 +54,12 @@ footer{margin-top:32px;color:var(--dim);font-size:.85rem}
 <p>Four layers, one bus. From gates in silicon to nodes in a cluster. Every node talks, no central boss.</p>
 <nav><a href="#fpga">01 FPGA</a><a href="#can">02 CAN</a><a href="#ptp">03 PTP</a><a href="#edge">04 EDGE</a></nav>
 </header>
+
+<div class="search" role="search">
+<input id="q" type="search" placeholder="grep all six lists: ethtool, UDS, PXE, shodan..." autocomplete="off" spellcheck="false" aria-label="Search all one-liner lists">
+<div class="hint" id="hint">press / to search &middot; loading lists...</div>
+<ul id="results" aria-live="polite"></ul>
+</div>
 
 <section id="fpga">
 <h2>01 // Silicon &amp; FPGA</h2>
@@ -127,5 +145,26 @@ document.querySelectorAll('pre').forEach(function(pre){
   });
   pre.appendChild(b);
 });
+</script>
+<script>
+(function(){
+var RAW='https://raw.githubusercontent.com/NextNexus-Cyber/awesome-one-liners/main/';
+var BLOB='https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/';
+var LISTS=[['embedded','EMBEDDED'],['canbus','CAN BUS'],['time-and-watchdog','TIME & WATCHDOG'],['README','SYSADMIN & EDGE'],['osint-forensics','OSINT'],['nasa-space','NASA & SPACE']];
+var KEY='databus-idx-v1',idx=[],q=document.getElementById('q'),out=document.getElementById('results'),hint=document.getElementById('hint');
+function slug(h){return h.toLowerCase().trim().replace(/[^\w\- ]+/g,'').replace(/ /g,'-')}
+function parse(md,file,label){var sec='',rows=[];md.split('\n').forEach(function(l){var h=l.match(/^#{2,3}\s+(.+)/);if(h){sec=h[1].trim();return}var m=l.match(/^\s*[-*]\s+(.+?)\s+-\s+`(.+)`\s*$/);if(m)rows.push({d:m[1],c:m[2],l:label,u:BLOB+file+'.md'+(sec?'#'+slug(sec):''),s:sec})});return rows}
+function esc(t){return t.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function hl(t,terms){var e=esc(t);terms.forEach(function(w){if(!w)return;e=e.replace(new RegExp('('+esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return e}
+function ready(){hint.textContent='press / to search \u00b7 '+idx.length+' one-liners across '+LISTS.length+' lists';if(q.value)run()}
+function load(){try{var c=sessionStorage.getItem(KEY);if(c){idx=JSON.parse(c);return ready()}}catch(e){}
+Promise.all(LISTS.map(function(x){return fetch(RAW+x[0]+'.md').then(function(r){return r.ok?r.text():''}).then(function(t){return parse(t,x[0],x[1])}).catch(function(){return[]})})).then(function(a){idx=[].concat.apply([],a);try{sessionStorage.setItem(KEY,JSON.stringify(idx))}catch(e){}ready()})}
+function run(){var v=q.value.trim().toLowerCase();out.innerHTML='';if(v.length<2)return;var terms=v.split(/\s+/);var hits=idx.filter(function(r){var h=(r.d+' '+r.c+' '+r.s+' '+r.l).toLowerCase();return terms.every(function(t){return h.indexOf(t)>-1})}).slice(0,60);
+if(!hits.length){out.innerHTML='<li class="desc">no frames matched. try another keyword.</li>';return}
+hits.forEach(function(r){var li=document.createElement('li');li.innerHTML='<span class="badge"><a href="'+r.u+'" target="_blank" rel="noopener">['+esc(r.l)+(r.s?' // '+esc(r.s):'')+']</a></span><span class="desc">'+hl(r.d,terms)+'</span><code>'+hl(r.c,terms)+'</code>';var code=li.querySelector('code'),b=document.createElement('button');b.className='copy-btn';b.type='button';b.textContent='[COPY]';b.addEventListener('click',function(){var done=function(){b.textContent='[COPIED]';setTimeout(function(){b.textContent='[COPY]'},1500)};if(navigator.clipboard){navigator.clipboard.writeText(r.c).then(done)}else{var a=document.createElement('textarea');a.value=r.c;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}});code.appendChild(b);out.appendChild(li)})}
+q.addEventListener('input',run);
+document.addEventListener('keydown',function(e){var t=e.target.tagName;if((e.key==='/'&&t!=='INPUT'&&t!=='TEXTAREA')||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();q.focus();q.select()}if(e.key==='Escape'&&document.activeElement===q){q.value='';run();q.blur()}});
+load();
+})();
 </script>
 </body></html>
