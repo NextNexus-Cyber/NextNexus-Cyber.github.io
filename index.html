@@ -166,8 +166,7 @@ document.querySelectorAll('pre').forEach(function(pre){
   b.setAttribute('aria-label','Copy commands');
   b.addEventListener('click',function(){
     var t=Array.from(pre.childNodes).filter(function(n){return !(n.classList&&(n.classList.contains('c')||n.classList.contains('copy-btn')))}).map(function(n){return n.textContent}).join('').replace(/^\n+/,'').trim();
-    var done=function(){b.textContent='[COPIED]';setTimeout(function(){b.textContent='[COPY]'},1500)};
-    if(navigator.clipboard){navigator.clipboard.writeText(t).then(done)}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}
+    window.databusCopy(t,b);
   });
   pre.appendChild(b);
 });
@@ -177,17 +176,31 @@ document.querySelectorAll('pre').forEach(function(pre){
 var RAW='https://raw.githubusercontent.com/NextNexus-Cyber/awesome-one-liners/main/';
 var BLOB='https://github.com/NextNexus-Cyber/awesome-one-liners/blob/main/';
 var LISTS=[['embedded','EMBEDDED'],['canbus','CAN BUS'],['time-and-watchdog','TIME & WATCHDOG'],['README','SYSADMIN & EDGE'],['osint-forensics','OSINT'],['nasa-space','NASA & SPACE']];
-var KEY='databus-idx-v2',idx=[],q=document.getElementById('q'),out=document.getElementById('results'),hint=document.getElementById('hint');
+var KEY='databus-idx-v3',idx=[],loaded=false,q=document.getElementById('q'),out=document.getElementById('results'),hint=document.getElementById('hint');
 function slug(h){return h.toLowerCase().trim().replace(/[^\w\- ]+/g,'').replace(/ /g,'-')}
 function parse(md,file,label){var sec='',rows=[];md.split('\n').forEach(function(l){var h=l.match(/^#{2,3}\s+(.+)/);if(h){sec=h[1].trim();return}var m=l.match(/^\s*[-*]\s+(.+?)\s+-\s+`(.+)`\s*$/);if(m)rows.push({d:m[1],c:m[2],l:label,u:BLOB+file+'.md'+(sec?'#'+slug(sec):''),s:sec})});return rows}
-function esc(t){return t.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function hl(t,terms){var e=esc(t);terms.forEach(function(w){if(!w)return;e=e.replace(new RegExp('('+esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return e}
-function ready(){hint.textContent='press / to search \u00b7 '+idx.length+' one-liners across '+LISTS.length+' lists';if(q.value)run()}
-function load(){try{var c=JSON.parse(sessionStorage.getItem(KEY)||'null');if(c&&Date.now()-c.t<600000){idx=c.r;return ready()}}catch(e){}
-Promise.all(LISTS.map(function(x){return fetch(RAW+x[0]+'.md').then(function(r){return r.ok?r.text():''}).then(function(t){return parse(t,x[0],x[1])}).catch(function(){return[]})})).then(function(a){idx=[].concat.apply([],a);if(idx.length)try{sessionStorage.setItem(KEY,JSON.stringify({t:Date.now(),r:idx}))}catch(e){}ready()})}
-function run(){var v=q.value.trim().toLowerCase();out.innerHTML='';if(v.length<2)return;var terms=v.split(/\s+/);var hits=idx.filter(function(r){var h=(r.d+' '+r.c+' '+r.s+' '+r.l).toLowerCase();return terms.every(function(t){return h.indexOf(t)>-1})}).slice(0,60);
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function reEsc(w){return w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+// FIX 1: match all terms in ONE pass on the raw text, then escape each piece.
+// The old loop re-scanned its own <mark>/&amp; output, so terms like "mark" or "amp" broke the HTML.
+function hl(t,terms){terms=terms.filter(Boolean).sort(function(a,b){return b.length-a.length});if(!terms.length)return esc(t);var re=new RegExp('('+terms.map(reEsc).join('|')+')','ig');return String(t).split(re).map(function(p,i){return i%2?'<mark>'+esc(p)+'</mark>':esc(p)}).join('')}
+// FIX 2: one copy helper that falls back when navigator.clipboard rejects (permission, non-HTTPS, old Android WebView).
+function copyText(t,b){var done=function(){b.textContent='[COPIED]';setTimeout(function(){b.textContent='[COPY]'},1500)};
+function legacy(){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();if(ok)done();else b.textContent='[SELECT+COPY]'}
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,legacy)}else legacy()}
+window.databusCopy=copyText;
+var failed=0;
+function ready(){loaded=true;hint.textContent='press / to search \u00b7 '+idx.length+' one-liners across '+(LISTS.length-failed)+' lists'+(failed?' \u00b7 '+failed+' failed, reload to retry':'');if(q.value)run()}
+function load(){try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&Date.now()-c.t<600000&&c.r&&c.r.length){idx=c.r;return ready()}}catch(e){}
+// FIX 3: only cache when every list loaded; a failed fetch used to get cached as an empty list for 10 minutes.
+Promise.all(LISTS.map(function(x){return fetch(RAW+x[0]+'.md').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){return{ok:true,r:parse(t,x[0],x[1])}}).catch(function(){return{ok:false,r:[]}})})).then(function(a){idx=[].concat.apply([],a.map(function(x){return x.r}));if(idx.length&&a.every(function(x){return x.ok}))try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),r:idx}))}catch(e){}failed=a.filter(function(x){return !x.ok}).length;ready()})}
+function run(){var v=q.value.trim().toLowerCase();out.innerHTML='';if(v.length<2)return;
+if(!loaded){out.innerHTML='<li class="desc">loading lists...</li>';return}
+if(!idx.length){out.innerHTML='<li class="desc">lists failed to load. reload to retry.</li>';return}
+var terms=v.split(/\s+/);var all=idx.filter(function(r){var h=(r.d+' '+r.c+' '+r.s+' '+r.l).toLowerCase();return terms.every(function(t){return h.indexOf(t)>-1})}),hits=all.slice(0,60);
 if(!hits.length){out.innerHTML='<li class="desc">no frames matched. try another keyword.</li>';return}
-hits.forEach(function(r){var li=document.createElement('li');li.innerHTML='<span class="badge"><a href="'+r.u+'" target="_blank" rel="noopener">['+esc(r.l)+(r.s?' // '+esc(r.s):'')+']</a></span><span class="desc">'+hl(r.d,terms)+'</span><code>'+hl(r.c,terms)+'</code>';var code=li.querySelector('code'),b=document.createElement('button');b.className='copy-btn';b.type='button';b.textContent='[COPY]';b.addEventListener('click',function(){var done=function(){b.textContent='[COPIED]';setTimeout(function(){b.textContent='[COPY]'},1500)};if(navigator.clipboard){navigator.clipboard.writeText(r.c).then(done)}else{var a=document.createElement('textarea');a.value=r.c;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}});code.appendChild(b);out.appendChild(li)})}
+hits.forEach(function(r){var li=document.createElement('li');li.innerHTML='<span class="badge"><a href="'+esc(r.u)+'" target="_blank" rel="noopener">['+esc(r.l)+(r.s?' // '+esc(r.s):'')+']</a></span><span class="desc">'+hl(r.d,terms)+'</span><code>'+hl(r.c,terms)+'</code>';var code=li.querySelector('code'),b=document.createElement('button');b.className='copy-btn';b.type='button';b.textContent='[COPY]';b.addEventListener('click',function(){copyText(r.c,b)});code.appendChild(b);out.appendChild(li)});
+if(all.length>60){var m=document.createElement('li');m.className='desc';m.textContent='showing 60 of '+all.length+'. add another keyword to narrow it.';out.appendChild(m)}}
 q.addEventListener('input',run);
 document.addEventListener('keydown',function(e){var t=e.target.tagName;if((e.key==='/'&&t!=='INPUT'&&t!=='TEXTAREA')||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();q.focus();q.select()}if(e.key==='Escape'&&document.activeElement===q){q.value='';run();q.blur()}});
 load();
